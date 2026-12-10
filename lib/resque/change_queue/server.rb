@@ -2,7 +2,6 @@
 
 require 'base64'
 require 'json'
-require 'yaml'
 
 # Extends Resque Web Based UI.
 # Structure has been borrowed from ResqueCleaner.
@@ -11,10 +10,6 @@ module Resque
     module Server
       def self.erb_path(filename)
         File.join(File.dirname(__FILE__), 'server', 'views', filename)
-      end
-
-      def self.public_path(filename)
-        File.join(File.dirname(__FILE__), 'server', 'public', filename)
       end
 
       def self.without_trailing_blanks(args)
