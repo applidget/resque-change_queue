@@ -8,7 +8,7 @@ module Resque
     def change_queue(from_queue, to_queue, klass, args = [])
       tmp_queue = "operation:#{SecureRandom.uuid}"
       moved_count = 0
-      while job = Resque.pop(from_queue)
+      while (job = Resque.pop(from_queue))
         target_queue = tmp_queue
         if job["class"] == klass.to_s && match_args(job["args"], args)
           target_queue = to_queue
@@ -17,7 +17,7 @@ module Resque
         Resque.push(target_queue, job)
       end
 
-      while job = Resque.pop(tmp_queue)
+      while (job = Resque.pop(tmp_queue))
         Resque.push(from_queue, job)
       end
 

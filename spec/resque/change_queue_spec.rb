@@ -87,7 +87,7 @@ describe Resque::ChangeQueue do
         Resque.enqueue SomeOtherJob, "other", cpt
       end
 
-      10.times do |cpt|
+      10.times do
         Resque.enqueue SomeJob, "other", "so ?"
       end
 
@@ -100,11 +100,11 @@ describe Resque::ChangeQueue do
         Resque.enqueue SomeOtherJob, "other", cpt
       end
 
-      10.times do |cpt|
+      10.times do
         Resque.enqueue SomeJob, "other", "so ?"
       end
 
-      28.times do |cpt|
+      28.times do
         Resque.enqueue SomeJob, "other", "match"
       end
 

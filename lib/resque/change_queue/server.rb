@@ -43,7 +43,7 @@ module Resque
 
           post "/changequeue/move_jobs" do
             args = JSON.parse(Base64.decode64(params["b64_args"]))
-            results = Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
+            Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
 
             #TODO: Display some kind of notice to next page
             redirect url_path("/changequeue"), 302
