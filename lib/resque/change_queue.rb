@@ -8,25 +8,47 @@ module Resque
   module ChangeQueue
     PAGE_SIZE = 100
 
+    SHIFT_HEAD_SCRIPT = <<~LUA
+      if redis.call('LINDEX', KEYS[1], 0) ~= ARGV[1] then
+        return 0
+      end
+      redis.call('LPOP', KEYS[1])
+      if ARGV[2] == '1' then
+        redis.call('SADD', KEYS[3], ARGV[3])
+        redis.call('RPUSH', KEYS[2], ARGV[1])
+      else
+        redis.call('RPUSH', KEYS[1], ARGV[1])
+      end
+      return 1
+    LUA
+
     module_function
 
     def change_queue(from_queue, to_queue, klass, args = [])
-      tmp_queue = "operation:#{SecureRandom.uuid}"
       moved_count = 0
-      while (job = Resque.pop(from_queue))
-        matching = matching_job?(job, klass, args)
-        moved_count += 1 if matching
-        Resque.push(matching ? to_queue : tmp_queue, job)
+      Resque.redis.llen(queue_key(from_queue)).times do
+        payload = Resque.redis.lindex(queue_key(from_queue), 0)
+        break if payload.nil?
+
+        matched = matching_payload?(payload, klass, args)
+        shifted = shift_head(payload, from_queue, to_queue, matched) == 1
+        moved_count += 1 if matched && shifted
       end
-      restore_queue(tmp_queue, from_queue)
       moved_count
     end
 
-    def restore_queue(tmp_queue, queue)
-      while (job = Resque.pop(tmp_queue))
-        Resque.push(queue, job)
-      end
-      Resque.remove_queue(tmp_queue)
+    def shift_head(payload, from_queue, to_queue, matched)
+      keys = [queue_key(from_queue), queue_key(to_queue), 'queues']
+      Resque.redis.eval(SHIFT_HEAD_SCRIPT, keys: keys, argv: [payload, matched ? '1' : '0', to_queue.to_s])
+    end
+
+    def queue_key(queue)
+      "queue:#{queue}"
+    end
+
+    def matching_payload?(payload, klass, args)
+      job = decode(payload)
+      !job.nil? && matching_job?(job, klass, args)
     end
 
     def decode(payload)

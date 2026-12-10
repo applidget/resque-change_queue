@@ -26,7 +26,7 @@ describe Resque::ChangeQueue do
       expect(Resque.size(:low)).to eq(1)
     end
 
-    it 'removes the tmp queue after job is done' do
+    it 'leaves only the source and the target queues' do
       described_class.change_queue(:main, :low, SomeJob)
       expect(Resque.queues.count).to eq(2)
     end
@@ -39,12 +39,58 @@ describe Resque::ChangeQueue do
       expect(Resque.size(:main)).to eq(1)
       expect(Resque.size(:low)).to eq(1)
     end
+
+    it 'keeps the other jobs in their order and returns the number of moved jobs' do
+      Resque.enqueue SomeOtherJob, 'first', 'other'
+      Resque.enqueue SomeJob, 'three', 'four'
+      Resque.enqueue SomeOtherJob, 'second', 'other'
+
+      expect(described_class.change_queue(:main, :low, SomeJob)).to eq(2)
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[first other], %w[second other]])
+      expect(Resque.peek(:low, 0, 10).map { |job| job['args'] }).to eq([%w[one two], %w[three four]])
+    end
+  end
+
+  describe '.shift_head' do
+    let(:head) { Resque.redis.lindex('queue:main', 0) }
+
+    before { Resque.enqueue SomeOtherJob, 'next', 'job' }
+
+    it 'moves a matched head to the target queue and registers it' do
+      expect(described_class.shift_head(head, :main, :low, true)).to eq(1)
+      expect(Resque.redis.lrange('queue:low', 0, -1)).to eq([head])
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[next job]])
+      expect(Resque.queues).to include('low')
+    end
+
+    it 'rotates an unmatched head to the tail of the source queue' do
+      expect(described_class.shift_head(head, :main, :low, false)).to eq(1)
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[next job], %w[one two]])
+      expect(Resque.size(:low)).to eq(0)
+    end
+
+    it 'leaves both queues untouched when a worker already took the expected head' do
+      taken = head
+      Resque.pop(:main)
+
+      expect(described_class.shift_head(taken, :main, :low, true)).to eq(0)
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[next job]])
+      expect(Resque.size(:low)).to eq(0)
+    end
   end
 
   context 'when the source queue holds a payload that cannot be decoded' do
     before do
       Resque.redis.rpush('queue:main', '{not json')
       Resque.enqueue SomeJob, 'three', 'four'
+    end
+
+    it 'leaves the payload in the source queue and moves the matching jobs' do
+      described_class.change_queue(:main, :low, SomeJob)
+
+      expect(Resque.redis.lrange('queue:main', 0, -1)).to eq(['{not json'])
+      expect(Resque.peek(:low, 0, 10).map { |job| job['args'] }).to eq([%w[one two], %w[three four]])
+      expect(Resque.queues).to contain_exactly('main', 'low')
     end
 
     it 'skips the payload when searching jobs' do
