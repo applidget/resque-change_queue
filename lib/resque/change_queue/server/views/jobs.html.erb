@@ -37,13 +37,13 @@
         <label for="queue">Move to queue</label>
         <select class="form-control" name="queue">
           <% Resque.queues.each do |q| %>
-            <option <%= q == source_queue ? "disabled": ""%>><%= q %></option>
+            <option <%= q == source_queue ? "disabled": ""%>><%=h q %></option>
           <% end %>
         </select>
         <div style="display:none">
-          <input name="classname" value="<%= classname %>">
-          <input name="source_queue" value="<%= source_queue %>">
-          <input name="b64_args" value="<%= args %>">
+          <input name="classname" value="<%=h classname %>">
+          <input name="source_queue" value="<%=h source_queue %>">
+          <input name="b64_args" value="<%=h args %>">
         </div>
       </div>
 
@@ -58,7 +58,7 @@
   </tr>
   <% for job in jobs %>
   <tr>
-    <td class='class'><%= job['class'] %></td>
+    <td class='class'><%=h job['class'] %></td>
     <td class='args'><%=h job['args'].inspect %></td>
   </tr>
   <% end %>

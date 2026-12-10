@@ -39,6 +39,29 @@ describe Resque::ChangeQueue::Server do
       expect(last_response.body).to include("[&quot;one&quot;, &quot;two&quot;]")
       expect(last_response.body).not_to include("other")
     end
+
+    it "escapes the class, the queues and the job class it renders" do
+      Resque.push("<b>queue</b>", "class" => "<i>Job</i>", "args" => [])
+
+      get "/changequeue/jobs", queue: "<b>queue</b>", classname: "<i>Job</i>\"><script>alert(1)</script>"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).not_to include("<script>alert(1)</script>")
+      expect(last_response.body).not_to include("<b>queue</b>")
+      expect(last_response.body).not_to include("<i>Job</i>")
+      expect(last_response.body).to include("&lt;script&gt;alert(1)&lt;/script&gt;")
+    end
+  end
+
+  describe "GET /changequeue with a queue name holding markup" do
+    it "escapes the queue names" do
+      Resque.push("<b>queue</b>", "class" => "ServerSpecJob", "args" => [])
+
+      get "/changequeue"
+
+      expect(last_response.body).not_to include("<b>queue</b>")
+      expect(last_response.body).to include("&lt;b&gt;queue&lt;/b&gt;")
+    end
   end
 
   describe "POST /changequeue/move_jobs" do

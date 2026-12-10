@@ -55,7 +55,7 @@
       <label for="queue">Queue</label>
       <select class="form-control" name="queue">
         <% Resque.queues.each do |q| %>
-          <option><%= q %></option>
+          <option><%=h q %></option>
         <% end %>
       </select>
     </div>
