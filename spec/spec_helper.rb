@@ -14,11 +14,11 @@ end
 RSpec.configure do |config|
   config.mock_with :rspec
   config.order = 'random'
-  config.before(:each) do
+  config.before do
     clear_resque
   end
 
-  config.after(:each) do
+  config.after do
     clear_resque
   end
 

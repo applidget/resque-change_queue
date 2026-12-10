@@ -12,7 +12,7 @@ describe Resque::ChangeQueue::Server do
 
   let(:app) { Resque::Server.new }
 
-  before(:each) do
+  before do
     Resque.enqueue ServerSpecJob, 'one', 'two'
     Resque.enqueue ServerSpecJob, 'other', 'two'
   end
