@@ -29,11 +29,18 @@ module Resque
       Resque.remove_queue(tmp_queue)
     end
 
+    def decode(payload)
+      Resque.decode(payload)
+    rescue Resque::Helpers::DecodeException
+      nil
+    end
+
     def search_jobs(queue, klass, args = [], start = 0, count = 100)
       matched_jobs = []
       loop do
-        page = Resque.peek(queue, start, PAGE_SIZE)
-        matched_jobs.concat(page.select { |job| matching_job?(job, klass, args) })
+        page = Resque.data_store.peek_in_queue(queue, start, PAGE_SIZE)
+        jobs = page.filter_map { |payload| decode(payload) }
+        matched_jobs.concat(jobs.select { |job| matching_job?(job, klass, args) })
         break if matched_jobs.count >= count || page.count < PAGE_SIZE
 
         start += PAGE_SIZE

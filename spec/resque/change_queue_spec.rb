@@ -41,6 +41,17 @@ describe Resque::ChangeQueue do
     end
   end
 
+  context 'when the source queue holds a payload that cannot be decoded' do
+    before do
+      Resque.redis.rpush('queue:main', '{not json')
+      Resque.enqueue SomeJob, 'three', 'four'
+    end
+
+    it 'skips the payload when searching jobs' do
+      expect(described_class.search_jobs(:main, SomeJob).map { |job| job['args'] }).to eq([%w[one two], %w[three four]])
+    end
+  end
+
   context 'when filters are used' do
     it 'moves only those whose parameters match filters' do
       Resque.enqueue SomeJob, 'one', 'three'
