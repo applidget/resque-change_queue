@@ -45,9 +45,8 @@ module Resque
             args = JSON.parse(Base64.decode64(params["b64_args"]))
             results = Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
 
-            #FIXME if resque mounted somewhere else the redirection won't work ..
-            #TODO: Display some kind of notice to next page 
-            redirect "/resque/changequeue", 302
+            #TODO: Display some kind of notice to next page
+            redirect url_path("/changequeue"), 302
           end
         end
 

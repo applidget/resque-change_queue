@@ -73,9 +73,15 @@ describe Resque::ChangeQueue::Server do
       post "/changequeue/move_jobs", params, "HTTP_SEC_FETCH_SITE" => "same-origin"
 
       expect(last_response.status).to eq(302)
-      expect(last_response.location).to end_with("/resque/changequeue")
+      expect(last_response.location).to end_with("/changequeue")
       expect(Resque.peek(:low, 0, 10).map { |job| job["args"] }).to eq([["one", "two"]])
       expect(Resque.peek(:main, 0, 10).map { |job| job["args"] }).to eq([["other", "two"]])
+    end
+
+    it "redirects to the search page under the path resque-web is mounted at" do
+      post "/changequeue/move_jobs", params, "HTTP_SEC_FETCH_SITE" => "same-origin", "SCRIPT_NAME" => "/admin/jobs"
+
+      expect(last_response.location).to end_with("/admin/jobs/changequeue")
     end
   end
 end
