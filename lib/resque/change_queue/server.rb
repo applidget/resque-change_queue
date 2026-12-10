@@ -27,7 +27,7 @@ module Resque
             #Process args to remove all tailing blank ones
             args_hash = params[:args] || {}
             args = args_hash.values.reverse
-            while args.count > 0 && args[0].try(:length) == 0
+            while args.count > 0 && args[0].respond_to?(:empty?) && args[0].empty?
               args.shift
             end
             args = args.reverse!

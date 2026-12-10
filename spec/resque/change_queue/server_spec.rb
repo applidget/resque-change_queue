@@ -31,6 +31,16 @@ describe Resque::ChangeQueue::Server do
     end
   end
 
+  describe "GET /changequeue/jobs" do
+    it "lists only the jobs matching the class and the arguments" do
+      get "/changequeue/jobs", queue: "main", classname: "ServerSpecJob", args: { "0" => "one", "1" => "" }
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("[&quot;one&quot;, &quot;two&quot;]")
+      expect(last_response.body).not_to include("other")
+    end
+  end
+
   describe "POST /changequeue/move_jobs" do
     let(:params) do
       { source_queue: "main", queue: "low", classname: "ServerSpecJob", b64_args: Base64.encode64(["one"].to_json) }
