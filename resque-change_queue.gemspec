@@ -17,6 +17,7 @@ Gem::Specification.new do |spec|
       Select jobs based on criteria and requeue them to the low queue
   DESCRIPTION
   spec.license       = "MIT"
+  spec.required_ruby_version = '>= 4.0'
 
   # Prevent pushing this gem to RubyGems.org. To allow pushes either set the 'allowed_push_host'
   # to allow pushing to a single host or delete this section to allow pushing to any host.
@@ -33,11 +34,6 @@ Gem::Specification.new do |spec|
   spec.bindir        = "exe"
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
-
-  spec.add_development_dependency "bundler", ">= 1.13"
-  spec.add_development_dependency "rake", "~> 10.0"
-  spec.add_development_dependency "rspec", "~> 3.0"
-  spec.add_development_dependency "rack-test", "~> 2.0"
 
   spec.add_runtime_dependency 'redis', '< 6'
   spec.add_runtime_dependency 'resque', '>= 2.6', '< 4'

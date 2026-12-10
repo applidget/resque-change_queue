@@ -4,3 +4,9 @@ source 'https://rubygems.org'
 gemspec
 
 gem 'resque', ENV['RESQUE_VERSION'] if ENV['RESQUE_VERSION']
+
+group :development, :test do
+  gem 'rack-test', '~> 2.0'
+  gem 'rake', '~> 13.0'
+  gem 'rspec', '~> 3.0'
+end
