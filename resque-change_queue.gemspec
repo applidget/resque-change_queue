@@ -37,6 +37,7 @@ Gem::Specification.new do |spec|
   spec.executables   = spec.files.grep(%r{^exe/}) { |f| File.basename(f) }
   spec.require_paths = ['lib']
 
+  spec.add_dependency 'base64'
   spec.add_dependency 'redis', '< 6'
   spec.add_dependency 'resque', '>= 2.6', '< 4'
 end
