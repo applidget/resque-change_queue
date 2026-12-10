@@ -52,7 +52,8 @@ module Resque
     end
 
     def decode(payload)
-      Resque.decode(payload)
+      job = Resque.decode(payload)
+      job if job.is_a?(Hash)
     rescue Resque::Helpers::DecodeException
       nil
     end
@@ -71,7 +72,7 @@ module Resque
     end
 
     def matching_job?(job, klass, args)
-      job['class'] == klass.to_s && match_args(job['args'], args)
+      job['class'] == klass.to_s && match_args(job['args'] || [], args)
     end
 
     def match_args(job_args, criteria_args)

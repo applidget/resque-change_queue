@@ -98,6 +98,27 @@ describe Resque::ChangeQueue do
     end
   end
 
+  context 'when the source queue holds JSON that is not a job' do
+    before do
+      Resque.redis.rpush('queue:main', '1')
+      Resque.redis.rpush('queue:main', '[]')
+      Resque.redis.rpush('queue:main', '{"class":"SomeJob"}')
+      Resque.enqueue SomeJob, 'three', 'four'
+    end
+
+    it 'leaves those payloads in the source queue and moves the matching jobs' do
+      described_class.change_queue(:main, :low, SomeJob, ['one'])
+
+      expect(Resque.redis.lrange('queue:main', 0, 2)).to eq(['1', '[]', '{"class":"SomeJob"}'])
+      expect(Resque.peek(:main, 3)['args']).to eq(%w[three four])
+      expect(Resque.peek(:low, 0, 10).map { |job| job['args'] }).to eq([%w[one two]])
+    end
+
+    it 'skips those payloads when searching jobs' do
+      expect(described_class.search_jobs(:main, SomeJob, ['three']).map { |job| job['args'] }).to eq([%w[three four]])
+    end
+  end
+
   context 'when filters are used' do
     it 'moves only those whose parameters match filters' do
       Resque.enqueue SomeJob, 'one', 'three'
