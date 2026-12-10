@@ -44,13 +44,8 @@ module Resque
     end
 
     def match_args(job_args, criteria_args)
-      match = true
-      criteria_args.each_with_index do |item, index|
-        next if item.nil?
-        if job_args[index] != item
-          match = false
-          break
-        end
+      criteria_args.each_with_index.all? do |item, index|
+        item.nil? || job_args[index] == item
       end
     end
   end

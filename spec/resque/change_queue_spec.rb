@@ -117,5 +117,19 @@ describe Resque::ChangeQueue do
     end
   end
 
+  describe ".match_args" do
+    it "is true when every given argument matches, skipping nil criteria" do
+      expect(Resque::ChangeQueue.match_args(["one", "two", "three"], ["one", nil, "three"])).to be(true)
+    end
+
+    it "is true when there is no criteria" do
+      expect(Resque::ChangeQueue.match_args(["one"], [])).to be(true)
+    end
+
+    it "is false when an argument differs" do
+      expect(Resque::ChangeQueue.match_args(["one", "two"], ["one", "other"])).to be(false)
+    end
+  end
+
 
 end
