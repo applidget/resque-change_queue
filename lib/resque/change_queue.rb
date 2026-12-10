@@ -6,46 +6,43 @@ require 'resque/server'
 
 module Resque
   module ChangeQueue
+    PAGE_SIZE = 100
+
     module_function
 
     def change_queue(from_queue, to_queue, klass, args = [])
       tmp_queue = "operation:#{SecureRandom.uuid}"
       moved_count = 0
       while (job = Resque.pop(from_queue))
-        target_queue = tmp_queue
-        if job['class'] == klass.to_s && match_args(job['args'], args)
-          target_queue = to_queue
-          moved_count += 1
-        end
-        Resque.push(target_queue, job)
+        matching = matching_job?(job, klass, args)
+        moved_count += 1 if matching
+        Resque.push(matching ? to_queue : tmp_queue, job)
       end
-
-      while (job = Resque.pop(tmp_queue))
-        Resque.push(from_queue, job)
-      end
-
-      # Finally ensure queue is removed
-      Resque.remove_queue(tmp_queue)
+      restore_queue(tmp_queue, from_queue)
       moved_count
+    end
+
+    def restore_queue(tmp_queue, queue)
+      while (job = Resque.pop(tmp_queue))
+        Resque.push(queue, job)
+      end
+      Resque.remove_queue(tmp_queue)
     end
 
     def search_jobs(queue, klass, args = [], start = 0, count = 100)
       matched_jobs = []
-      has_next = true
-      while has_next
-        page = Resque.peek(queue, start, 100)
-        page.each do |job|
-          next unless job['class'] == klass.to_s
+      loop do
+        page = Resque.peek(queue, start, PAGE_SIZE)
+        matched_jobs.concat(page.select { |job| matching_job?(job, klass, args) })
+        break if matched_jobs.count >= count || page.count < PAGE_SIZE
 
-          matched_jobs << job if match_args(job['args'], args)
-          break if matched_jobs.count >= count
-        end
-        break if matched_jobs.count >= count
-
-        has_next = !page.nil? && page.count == 100
-        start += 100
+        start += PAGE_SIZE
       end
-      matched_jobs
+      matched_jobs.first(count)
+    end
+
+    def matching_job?(job, klass, args)
+      job['class'] == klass.to_s && match_args(job['args'], args)
     end
 
     def match_args(job_args, criteria_args)

@@ -94,24 +94,20 @@ describe Resque::ChangeQueue do
       expect(results.count).to eq(11)
     end
 
-    it 'outputs only jobs with right class + matching params' do
-      876.times do |cpt|
-        Resque.enqueue SomeOtherJob, 'other', cpt
+    context 'with jobs of another class and differing params' do
+      before do
+        876.times { |cpt| Resque.enqueue SomeOtherJob, 'other', cpt }
+        10.times { Resque.enqueue SomeJob, 'other', 'so ?' }
+        28.times { Resque.enqueue SomeJob, 'other', 'match' }
       end
 
-      10.times do
-        Resque.enqueue SomeJob, 'other', 'so ?'
+      it 'outputs the jobs of the class matching the first param' do
+        expect(described_class.search_jobs(:main, SomeJob, ['other']).count).to eq(38)
       end
 
-      28.times do
-        Resque.enqueue SomeJob, 'other', 'match'
+      it 'outputs the jobs of the class matching both params' do
+        expect(described_class.search_jobs(:main, SomeJob, %w[other match]).count).to eq(28)
       end
-
-      results = described_class.search_jobs(:main, SomeJob, ['other'])
-      expect(results.count).to eq(38)
-
-      results = described_class.search_jobs(:main, SomeJob, %w[other match])
-      expect(results.count).to eq(28)
     end
   end
 

@@ -15,6 +15,10 @@ module Resque
         File.join(File.dirname(__FILE__), 'server', 'public', filename)
       end
 
+      def self.without_trailing_blanks(args)
+        args.reverse.drop_while { |arg| arg.respond_to?(:empty?) && arg.empty? }.reverse
+      end
+
       def self.included(base)
         base.class_eval do
           get '/changequeue' do
@@ -23,12 +27,7 @@ module Resque
 
           get '/changequeue/jobs' do
             klassname = params[:classname]
-
-            # Process args to remove all tailing blank ones
-            args_hash = params[:args] || {}
-            args = args_hash.values.reverse
-            args.shift while !args.empty? && args[0].respond_to?(:empty?) && args[0].empty?
-            args.reverse!
+            args = Resque::ChangeQueue::Server.without_trailing_blanks((params[:args] || {}).values)
             jobs = Resque::ChangeQueue.search_jobs(params[:queue], klassname, args)
             tpl_params = {
               jobs: jobs,

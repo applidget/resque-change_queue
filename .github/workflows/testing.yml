@@ -32,4 +32,5 @@ jobs:
           ruby-version: ${{ matrix.ruby }}
       - run: sudo apt-get install -y redis-tools redis-server
       - run: bundle install
+      - run: bundle exec rubocop
       - run: bundle exec rspec
