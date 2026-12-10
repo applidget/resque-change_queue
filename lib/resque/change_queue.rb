@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 require 'resque/change_queue/version'
 require 'resque'
 require 'resque/server'
@@ -6,6 +7,7 @@ require 'resque/server'
 module Resque
   module ChangeQueue
     module_function
+
     def change_queue(from_queue, to_queue, klass, args = [])
       tmp_queue = "operation:#{SecureRandom.uuid}"
       moved_count = 0
@@ -34,11 +36,13 @@ module Resque
         page = Resque.peek(queue, start, 100)
         page.each do |job|
           next unless job['class'] == klass.to_s
+
           matched_jobs << job if match_args(job['args'], args)
           break if matched_jobs.count >= count
         end
         break if matched_jobs.count >= count
-        has_next = !page.nil? &&  page.count == 100
+
+        has_next = !page.nil? && page.count == 100
         start += 100
       end
       matched_jobs

@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 require 'spec_helper'
 require 'resque'
 require 'resque/change_queue'
@@ -61,7 +62,6 @@ describe Resque::ChangeQueue do
       expect(Resque.size(:main)).to eq(0)
       expect(Resque.size(:low)).to eq(2)
     end
-
   end
 
   context 'when querying a queue based on parameters' do
@@ -77,7 +77,7 @@ describe Resque::ChangeQueue do
       11.times do
         Resque.enqueue SomeJob, 'other', 'two'
       end
-      results = described_class.search_jobs(:main, SomeJob, [], 0 , 10)
+      results = described_class.search_jobs(:main, SomeJob, [], 0, 10)
       expect(results.count).to eq(10)
     end
 
@@ -112,7 +112,6 @@ describe Resque::ChangeQueue do
 
       results = described_class.search_jobs(:main, SomeJob, %w[other match])
       expect(results.count).to eq(28)
-
     end
   end
 
@@ -129,6 +128,4 @@ describe Resque::ChangeQueue do
       expect(described_class.match_args(%w[one two], %w[one other])).to be(false)
     end
   end
-
-
 end

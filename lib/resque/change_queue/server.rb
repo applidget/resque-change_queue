@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+
 require 'yaml'
 
 # Extends Resque Web Based UI.
@@ -6,7 +7,6 @@ require 'yaml'
 module Resque
   module ChangeQueue
     module Server
-
       def self.erb_path(filename)
         File.join(File.dirname(__FILE__), 'server', 'views', filename)
       end
@@ -16,7 +16,6 @@ module Resque
       end
 
       def self.included(base)
-
         base.class_eval do
           get '/changequeue' do
             erb File.read(Resque::ChangeQueue::Server.erb_path('search.html.erb'))
@@ -25,7 +24,7 @@ module Resque
           get '/changequeue/jobs' do
             klassname = params[:classname]
 
-            #Process args to remove all tailing blank ones
+            # Process args to remove all tailing blank ones
             args_hash = params[:args] || {}
             args = args_hash.values.reverse
             args.shift while !args.empty? && args[0].respond_to?(:empty?) && args[0].empty?
@@ -37,18 +36,17 @@ module Resque
               source_queue: params[:queue],
               args: Base64.encode64(args.to_json)
             }
-            erb File.read(Resque::ChangeQueue::Server.erb_path('jobs.html.erb')),{}, tpl_params
+            erb File.read(Resque::ChangeQueue::Server.erb_path('jobs.html.erb')), {}, tpl_params
           end
 
           post '/changequeue/move_jobs' do
             args = JSON.parse(Base64.decode64(params['b64_args']))
             Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
 
-            #TODO: Display some kind of notice to next page
+            # TODO: Display some kind of notice to next page
             redirect url_path('/changequeue'), 302
           end
         end
-
       end
 
       Resque::Server.tabs << 'ChangeQueue'
