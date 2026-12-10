@@ -29,7 +29,7 @@
 <script type="text/javascript">
   (function($) {
     $(document).ready(function(){
-      $(".args input").live("keyup", function(e) {
+      $(document).on("keyup", ".args input", function(e) {
         var currentNumber = $(".args input").length;
         var target = e.target;
         var lastElementName = "args[" + (currentNumber - 1) + "]";
