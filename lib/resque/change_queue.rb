@@ -1,5 +1,6 @@
-require "resque/change_queue/version"
-require "resque"
+# frozen_string_literal: true
+require 'resque/change_queue/version'
+require 'resque'
 require 'resque/server'
 
 module Resque
@@ -10,7 +11,7 @@ module Resque
       moved_count = 0
       while (job = Resque.pop(from_queue))
         target_queue = tmp_queue
-        if job["class"] == klass.to_s && match_args(job["args"], args)
+        if job['class'] == klass.to_s && match_args(job['args'], args)
           target_queue = to_queue
           moved_count += 1
         end
@@ -32,12 +33,12 @@ module Resque
       while has_next
         page = Resque.peek(queue, start, 100)
         page.each do |job|
-          next unless job["class"] == klass.to_s
-          matched_jobs << job if match_args(job["args"], args)
+          next unless job['class'] == klass.to_s
+          matched_jobs << job if match_args(job['args'], args)
           break if matched_jobs.count >= count
         end
         break if matched_jobs.count >= count
-        has_next = (page != nil &&  page.count == 100)
+        has_next = !page.nil? &&  page.count == 100
         start += 100
       end
       matched_jobs
