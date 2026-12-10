@@ -37,8 +37,8 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "bundler", ">= 1.13"
   spec.add_development_dependency "rake", "~> 10.0"
   spec.add_development_dependency "rspec", "~> 3.0"
-  spec.add_development_dependency "byebug", "~> 9.0"
+  spec.add_development_dependency "rack-test", "~> 2.0"
 
   spec.add_runtime_dependency 'redis', '< 6'
-  spec.add_runtime_dependency 'resque', '>= 1.25', '< 3'
+  spec.add_runtime_dependency 'resque', '>= 2.6', '< 4'
 end

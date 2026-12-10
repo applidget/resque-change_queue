@@ -1,8 +1,7 @@
+ENV['RACK_ENV'] ||= 'test'
+
 $LOAD_PATH.unshift File.expand_path("../../lib", __FILE__)
 require "resque/change_queue"
-require "byebug"
-
-ENV['RACK_ENV'] ||= 'test'
 
 def clear_resque
   ns = "resque:change_queue"

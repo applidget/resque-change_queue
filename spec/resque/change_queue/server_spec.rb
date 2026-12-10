@@ -1,0 +1,48 @@
+require 'spec_helper'
+require 'rack/test'
+
+class ServerSpecJob
+  @queue = :main
+  def self.perform(arg1, arg2)
+  end
+end
+
+describe Resque::ChangeQueue::Server do
+  include Rack::Test::Methods
+
+  let(:app) { Resque::Server.new }
+
+  before(:each) do
+    Resque.enqueue ServerSpecJob, "one", "two"
+    Resque.enqueue ServerSpecJob, "other", "two"
+  end
+
+  it "adds the ChangeQueue tab to resque-web" do
+    expect(Resque::Server.tabs).to include("ChangeQueue")
+  end
+
+  describe "GET /changequeue" do
+    it "renders the search form with the existing queues" do
+      get "/changequeue"
+
+      expect(last_response.status).to eq(200)
+      expect(last_response.body).to include("/changequeue/jobs")
+      expect(last_response.body).to include("<option>main</option>")
+    end
+  end
+
+  describe "POST /changequeue/move_jobs" do
+    let(:params) do
+      { source_queue: "main", queue: "low", classname: "ServerSpecJob", b64_args: Base64.encode64(["one"].to_json) }
+    end
+
+    it "moves the matching jobs when posted from resque-web itself" do
+      post "/changequeue/move_jobs", params, "HTTP_SEC_FETCH_SITE" => "same-origin"
+
+      expect(last_response.status).to eq(302)
+      expect(last_response.location).to end_with("/resque/changequeue")
+      expect(Resque.peek(:low, 0, 10).map { |job| job["args"] }).to eq([["one", "two"]])
+      expect(Resque.peek(:main, 0, 10).map { |job| job["args"] }).to eq([["other", "two"]])
+    end
+  end
+end
