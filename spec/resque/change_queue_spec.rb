@@ -79,6 +79,40 @@ describe Resque::ChangeQueue do
     end
   end
 
+  context 'when a worker takes the head after the move counted the queue' do
+    before do
+      %w[b c d].each { |name| Resque.enqueue SomeOtherJob, name, 'other' }
+      allow(Resque.redis).to receive(:llen).and_wrap_original do |original, *arguments|
+        original.call(*arguments).tap { Resque.pop(:main) }
+      end
+    end
+
+    it 'visits every remaining job once and keeps them in their order' do
+      described_class.change_queue(:main, :low, SomeJob)
+
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[b other], %w[c other], %w[d other]])
+    end
+  end
+
+  context 'when another move rotates the head before the script runs' do
+    before do
+      Resque.enqueue SomeOtherJob, 'first', 'other'
+      rotated = false
+      allow(Resque.redis).to receive(:lindex).and_wrap_original do |original, *arguments|
+        original.call(*arguments).tap do
+          Resque.redis.rpush('queue:main', Resque.redis.lpop('queue:main')) unless rotated
+          rotated = true
+        end
+      end
+    end
+
+    it 'still moves every matching job' do
+      expect(described_class.change_queue(:main, :low, SomeJob)).to eq(1)
+      expect(Resque.peek(:low, 0, 10).map { |job| job['args'] }).to eq([%w[one two]])
+      expect(Resque.peek(:main, 0, 10).map { |job| job['args'] }).to eq([%w[first other]])
+    end
+  end
+
   context 'when the source queue holds a payload that cannot be decoded' do
     before do
       Resque.redis.rpush('queue:main', '{not json')

@@ -26,15 +26,24 @@ module Resque
 
     def change_queue(from_queue, to_queue, klass, args = [])
       moved_count = 0
+      first_rotated = nil
       Resque.redis.llen(queue_key(from_queue)).times do
-        payload = Resque.redis.lindex(queue_key(from_queue), 0)
+        payload, matched = shift_unvisited_head(from_queue, to_queue, klass, args, first_rotated)
         break if payload.nil?
 
-        matched = matching_payload?(payload, klass, args)
-        shifted = shift_head(payload, from_queue, to_queue, matched) == 1
-        moved_count += 1 if matched && shifted
+        matched ? moved_count += 1 : first_rotated ||= payload
       end
       moved_count
+    end
+
+    def shift_unvisited_head(from_queue, to_queue, klass, args, first_rotated)
+      loop do
+        payload = Resque.redis.lindex(queue_key(from_queue), 0)
+        return if payload.nil? || payload == first_rotated
+
+        matched = matching_payload?(payload, klass, args)
+        return [payload, matched] if shift_head(payload, from_queue, to_queue, matched) == 1
+      end
     end
 
     def shift_head(payload, from_queue, to_queue, matched)

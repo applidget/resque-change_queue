@@ -8,10 +8,10 @@ to isolate them in a low queue in order not to block normal jobs.
 Jobs can be queried based on their Class name and parameters.
 
 Requeuing never takes a job out of the queue it is not moving:
-- The source queue is walked once from its head, as many times as it had jobs when the move started
+- The source queue is walked from its head until the first job rotated to the tail comes back to the head, and never for more steps than it had jobs when the move started
 - A Lua script atomically pops the head and pushes it either to the target queue (matched job) or back to the tail of the source queue (unmatched job, or a payload that cannot be decoded), so unmatched jobs never leave the queue and each step costs the same whatever the queue size
-- If a worker took the head in the meantime, the script does nothing, so a job is never moved twice
-- After the walk, unmatched jobs are back in their original order; jobs enqueued during the move end up ahead of the ones rotated after them
+- If a worker or another move took the head in the meantime, the script does nothing and the walk reads the new head, so a job is never moved twice and no job is skipped
+- After the walk, unmatched jobs are back in their original order, even when workers consume the queue during the move; jobs enqueued during the move end up ahead of the ones rotated after them
 
 ## Installation
 
