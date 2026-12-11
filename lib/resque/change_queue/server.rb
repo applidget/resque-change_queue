@@ -1,36 +1,30 @@
-require 'yaml'
+# frozen_string_literal: true
+
+require 'base64'
+require 'json'
 
 # Extends Resque Web Based UI.
 # Structure has been borrowed from ResqueCleaner.
 module Resque
   module ChangeQueue
     module Server
-
       def self.erb_path(filename)
         File.join(File.dirname(__FILE__), 'server', 'views', filename)
       end
 
-      def self.public_path(filename)
-        File.join(File.dirname(__FILE__), 'server', 'public', filename)
+      def self.without_trailing_blanks(args)
+        args.reverse.drop_while { |arg| arg.respond_to?(:empty?) && arg.empty? }.reverse
       end
 
       def self.included(base)
-
         base.class_eval do
-          get "/changequeue" do
+          get '/changequeue' do
             erb File.read(Resque::ChangeQueue::Server.erb_path('search.html.erb'))
           end
 
-          get "/changequeue/jobs" do
+          get '/changequeue/jobs' do
             klassname = params[:classname]
-
-            #Process args to remove all tailing blank ones
-            args_hash = params[:args] || {}
-            args = args_hash.values.reverse
-            while args.count > 0 && args[0].try(:length) == 0
-              args.shift
-            end
-            args = args.reverse!
+            args = Resque::ChangeQueue::Server.without_trailing_blanks((params[:args] || {}).values)
             jobs = Resque::ChangeQueue.search_jobs(params[:queue], klassname, args)
             tpl_params = {
               jobs: jobs,
@@ -38,19 +32,17 @@ module Resque
               source_queue: params[:queue],
               args: Base64.encode64(args.to_json)
             }
-            erb File.read(Resque::ChangeQueue::Server.erb_path('jobs.html.erb')),{}, tpl_params
+            erb File.read(Resque::ChangeQueue::Server.erb_path('jobs.html.erb')), {}, tpl_params
           end
 
-          post "/changequeue/move_jobs" do
-            args = JSON.parse(Base64.decode64(params["b64_args"]))
-            results = Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
+          post '/changequeue/move_jobs' do
+            args = JSON.parse(Base64.decode64(params['b64_args']))
+            Resque::ChangeQueue.change_queue(params[:source_queue], params[:queue], params[:classname], args)
 
-            #FIXME if resque mounted somewhere else the redirection won't work ..
-            #TODO: Display some kind of notice to next page 
-            redirect "/resque/changequeue", 302
+            # TODO: Display some kind of notice to next page
+            redirect url_path('/changequeue'), 302
           end
         end
-
       end
 
       Resque::Server.tabs << 'ChangeQueue'

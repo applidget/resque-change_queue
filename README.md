@@ -7,11 +7,11 @@ to isolate them in a low queue in order not to block normal jobs.
 
 Jobs can be queried based on their Class name and parameters.
 
-Requeuing is done in a smart way such that you are 100% sure not to loose any job:
-- The entire source queue is flushed (using `redis.pop`)
-- Matched jobs are queued to the target queue directly
-- Un matched jobs are queued to a temporay queue dedicated to the operation
-- Finally all jobs in the temporary queue are requeued in the source queue
+Requeuing never takes a job out of the queue it is not moving:
+- The source queue is walked from its head until the first job rotated to the tail comes back to the head, and never for more steps than it had jobs when the move started
+- A Lua script atomically pops the head and pushes it either to the target queue (matched job) or back to the tail of the source queue (unmatched job, or a payload that cannot be decoded), so unmatched jobs never leave the queue and each step costs the same whatever the queue size
+- If a worker or another move took the head in the meantime, the script does nothing and the walk reads the new head, so a job is never moved twice and no job is skipped
+- After the walk, unmatched jobs are back in their original order, even when workers consume the queue during the move; jobs enqueued during the move end up ahead of the ones rotated after them
 
 ## Installation
 
@@ -31,8 +31,8 @@ Or install it yourself as:
 
 ## Usage from the UI
 
-This plugin is primarily built to enable manual jobs manipulation from resque web interface (native resque 1.x sinatra
-web interface). When including the gem into your Gemfile, you'll create a new tab in resque UI. You can filter the jobs
+This plugin is primarily built to enable manual jobs manipulation from resque web interface (resque-web of resque 2.x
+and 3.x). When including the gem into your Gemfile, you'll create a new tab in resque UI. You can filter the jobs
 from here, and then validate.
 ![](https://s3-eu-west-1.amazonaws.com/assets.applidget.com/documentation/change-queue-home.png)
 
